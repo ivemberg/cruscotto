@@ -215,34 +215,55 @@ function unisci(M, P, A) {
 
 // ---------- Daily Check: la squadra degli agenti ----------
 // Ogni agente scrive un rapporto alla fine del suo turno sul Mac; qui si leggono e si ascoltano.
-// Voce: la sintesi del sistema in italiano, con tono e velocità diversi per riconoscerli a orecchio.
+// Voce: ognuno ha la sua, diversa dalle altre finché il telefono ne offre abbastanza; tono e velocità
+// restano diversi così si riconoscono a orecchio anche se una voce va ripetuta.
 const SQUADRA = [
-  { id: 'nina', nome: 'Nina', app: 'Lullabox', voce: { pitch: 1.15, rate: 0.95 }, preferite: ['Alice', 'Federica', 'Emma'] },
-  { id: 'pago', nome: 'Pago', app: 'Hai pagato?', voce: { pitch: 0.9, rate: 1.05 }, preferite: ['Luca', 'Diego'] },
-  { id: 'tessa', nome: 'Tessa', app: 'Tesserarius', voce: { pitch: 1.05, rate: 1.0 }, preferite: ['Federica', 'Emma', 'Alice'] },
-  { id: 'rita', nome: 'Rita', app: 'Recevia', voce: { pitch: 0.95, rate: 0.92 }, preferite: ['Paola', 'Emma', 'Alice'] },
-  { id: 'tammy', nome: 'Tammy', app: 'Slottami', voce: { pitch: 1.25, rate: 1.08 }, preferite: ['Emma', 'Federica', 'Alice'] },
+  { id: 'nina', nome: 'Nina', app: 'Lullabox', genere: 'f', voce: { pitch: 1.1, rate: 0.95 }, preferite: ['Alice', 'Emma'], carattere: ['Sandy', 'Flo'] },
+  { id: 'pago', nome: 'Pago', app: 'Hai pagato?', genere: 'm', voce: { pitch: 0.95, rate: 1.05 }, preferite: ['Luca'], carattere: ['Reed', 'Eddy', 'Rocko'] },
+  { id: 'tessa', nome: 'Tessa', app: 'Tesserarius', genere: 'f', voce: { pitch: 1.0, rate: 1.0 }, preferite: ['Federica', 'Paola'], carattere: ['Shelley', 'Sandy'] },
+  { id: 'rita', nome: 'Rita', app: 'Recevia', genere: 'f', voce: { pitch: 0.92, rate: 0.93 }, preferite: ['Paola', 'Federica'], carattere: ['Flo', 'Grandma'] },
+  { id: 'tammy', nome: 'Tammy', app: 'Slottami', genere: 'f', voce: { pitch: 1.2, rate: 1.08 }, preferite: ['Emma', 'Alice'], carattere: ['Sandy', 'Shelley'], alias: ['tami', 'tamy', 'tammi'] },
 ];
-// Le voci «di carattere» di Apple: divertenti, ma non per un rapporto.
+// Le voci «di carattere» di Apple: solo quando le voci normali sono finite.
 const VOCI_GIOCO = /^(Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley)\b/;
+const VOCI_MASCHILI = /^(Luca|Diego|Eddy|Grandpa|Reed|Rocko)\b/;
 const STATO_AGENTE = { ok: ['tutto ok', 'ok'], attenzione: ['serve te', 'alta'], problema: ['problema', 'alta'] };
 
 const parla = (() => {
   const ss = window.speechSynthesis;
-  const voci = () => (ss?.getVoices() || []).filter((v) => v.lang?.toLowerCase().startsWith('it') && !VOCI_GIOCO.test(v.name));
-  // La prima delle voci preferite dall'agente che il telefono ha; altrimenti una italiana qualsiasi.
-  // Tono e velocità li distinguono comunque anche con una voce sola.
-  const voceDi = (agente, it) => agente?.preferite?.map((p) => it.find((v) => v.name.startsWith(p))).find(Boolean) || it[0];
+  // La stessa voce in qualità diverse («Alice», «Alice (avanzata)») conta come una sola: si prende la migliore.
+  const base = (v) => v.name.split(' (')[0];
+  const qualita = (v) => (/premium/i.test(v.voiceURI + v.name) ? 2 : /enhanced|avanzat|ottimizzat/i.test(v.voiceURI + v.name) ? 1 : 0);
+  const italiane = () => (ss?.getVoices() || []).filter((v) => v.lang?.toLowerCase().startsWith('it')).sort((a, b) => qualita(b) - qualita(a));
+  // Prima giro: ognuno la sua voce preferita, se c'è. Secondo: le altre preferite, poi le italiane normali
+  // dello stesso genere, poi quelle di carattere. Una voce già presa passa al prossimo candidato.
+  function assegna() {
+    const it = italiane(), usate = new Set(), mappa = {};
+    const con = (nomi) => nomi.flatMap((n) => it.filter((v) => base(v) === n));
+    const giri = [
+      (s) => con(s.preferite.slice(0, 1)),
+      (s) => [...con(s.preferite), ...it.filter((v) => !VOCI_GIOCO.test(v.name) && (VOCI_MASCHILI.test(v.name) ? 'm' : 'f') === s.genere), ...con(s.carattere)],
+    ];
+    for (const giro of giri) for (const s of SQUADRA) {
+      if (mappa[s.id]) continue;
+      const v = giro(s).find((x) => !usate.has(base(x)));
+      if (v) { mappa[s.id] = v; usate.add(base(v)); }
+    }
+    for (const s of SQUADRA) mappa[s.id] ||= con(s.preferite)[0] || it.find((v) => !VOCI_GIOCO.test(v.name)) || it[0];
+    return mappa;
+  }
   return {
     disponibile: !!ss,
+    // iOS fa parlare solo dopo un tocco: un enunciato vuoto nel tocco sblocca quelli che arrivano dopo.
+    sblocca() { if (ss && !ss.speaking) ss.speak(new SpeechSynthesisUtterance('')); },
     // Testi in coda: uno per agente, ognuno con la sua voce.
     di(testi) {
       ss.cancel();
-      const it = voci();
+      const voci = assegna();
       for (const { testo, agente } of testi) {
         const u = new SpeechSynthesisUtterance(testo);
         u.lang = 'it-IT';
-        const v = voceDi(agente, it);
+        const v = agente && voci[agente.id];
         if (v) u.voice = v;
         Object.assign(u, agente?.voce || {});
         ss.speak(u);
@@ -256,6 +277,96 @@ function testoParlato(s, r) {
   const parti = [`${s.nome}, ${s.app}.`, r.riepilogo || ''];
   if (r.azioni?.length) parti.push(`Per te: ${r.azioni.join(' ')}`);
   return parti.join(' ');
+}
+
+// ---------- parlare con la squadra ----------
+// Le risposte vengono dai rapporti del mattino: chi chiami, cosa chiedi. Per un controllo nuovo serve la chat dell'agente.
+const senzaAccenti = (t) => t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const INTENTI = [
+  ['azioni', /cosa devo|per me|devo fare|serve|mi servi|azion|decid|da fare/],
+  ['mancato', /non (hai|avete)? ?controllat|non (hai|avete)? ?verificat|cosa manca|cosa ti manca|cosa vi manca/],
+  ['aspetto', /aspett|prossim/],
+  ['stato', /come (va|stai|state|sta)|tutto (ok|bene|a posto)|problem|stato/],
+  ['saluto', /^(ciao|buongiorno|buonasera|ehi|hey|salve)\b[^?]*$/],
+];
+
+function capisci(testo) {
+  const t = senzaAccenti(testo);
+  const parola = (n) => new RegExp(`\\b${senzaAccenti(n).replace(/[?]/g, '')}\\b`).test(t);
+  const chi = SQUADRA.filter((s) => [s.nome, s.app, ...(s.alias || [])].some(parola));
+  const intento = INTENTI.find(([, re]) => re.test(t))?.[0] || 'novita';
+  const lista = chi.length && !/\b(tutti|tutte|squadra)\b/.test(t) ? chi : SQUADRA;
+  return { chi: lista, intento, tutti: lista.length > 1 };
+}
+
+const FRASE_STATO = { ok: 'Da me tutto a posto.', attenzione: 'Ho qualcosa per te.', problema: 'C\'è un problema.' };
+const primaFrase = (t) => (t || '').match(/^.*?[.!?](\s|$)/)?.[0].trim() || t || '';
+
+function risposta(s, r, intento, inGruppo) {
+  if (!r) return inGruppo ? null : 'Non ho ancora un rapporto: arriva dopo il mio primo turno.';
+  const io = inGruppo ? `Sono ${s.nome}. ` : '';
+  switch (intento) {
+    case 'azioni': return r.azioni?.length ? `${io}Per te: ${r.azioni.join(' ')}` : inGruppo ? null : 'Per te niente, oggi.';
+    case 'mancato': return r.non_controllato?.length ? `${io}Non ho controllato: ${r.non_controllato.join(' ')}` : inGruppo ? null : 'Ho controllato tutto.';
+    case 'aspetto': return r.aspetto?.length ? `${io}Aspetto: ${r.aspetto.join(' ')}` : inGruppo ? null : 'Non aspetto niente di particolare.';
+    case 'stato': return `${io}${FRASE_STATO[r.stato] || ''} ${primaFrase(r.riepilogo)}`.trim();
+    case 'saluto': return `Ciao Ivo, sono ${s.nome} di ${s.app.replace(/[?!.]$/, "")}. ${FRASE_STATO[r.stato] || ''}`.trim();
+    default: return `${io}${r.riepilogo || ''}${r.azioni?.length ? ` Per te: ${r.azioni.join(' ')}` : ''}`;
+  }
+}
+
+function conversazione(rapporti) {
+  const Riconoscimento = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const battute = h('div', { class: 'battute', 'aria-live': 'polite' });
+  const campo = h('input', { type: 'text', placeholder: 'Es. «Pago, cosa devo fare?»', enterkeyhint: 'send', autocomplete: 'off', 'aria-label': 'Domanda per la squadra' });
+  const avviso = h('p', { class: 'nota', hidden: true });
+  const battuta = (chi, testo, tinta) => {
+    battute.append(h('div', { class: `battuta${chi ? '' : ' ivo'}`, style: tinta ? `--tinta:var(${tinta})` : null },
+      chi ? h('b', {}, chi) : null, h('span', {}, testo)));
+    while (battute.children.length > 14) battute.firstChild.remove();
+    battute.lastChild.scrollIntoView({ block: 'nearest' });
+  };
+  const chiedi = (testo) => {
+    testo = testo.trim(); if (!testo) return;
+    campo.value = '';
+    battuta(null, testo);
+    const { chi, intento, tutti } = capisci(testo);
+    const dette = chi.map((s) => ({ s, testo: risposta(s, rapporti.find((x) => x.s.id === s.id)?.r, intento, tutti) })).filter((x) => x.testo);
+    if (!dette.length) dette.push({ s: null, testo: intento === 'azioni' ? 'Per te niente, oggi.' : 'Niente da dire su questo, oggi.' });
+    for (const { s, testo: t } of dette) battuta(s?.nome || 'Squadra', t, s ? COLORE_APP[s.app] : null);
+    if (parla.disponibile) parla.di(dette.map(({ s, testo: t }) => ({ testo: t, agente: s })));
+  };
+  const invia = (e) => { e?.preventDefault(); parla.sblocca(); chiedi(campo.value); };
+
+  let ascolto = null;
+  const microfono = Riconoscimento ? h('button', { type: 'button', class: 'secondario', 'aria-label': 'Parla' }, '🎤') : null;
+  microfono?.addEventListener('click', () => {
+    parla.sblocca();
+    if (ascolto) { ascolto.stop(); return; }
+    parla.ferma();
+    const rec = new Riconoscimento();
+    rec.lang = 'it-IT'; rec.interimResults = true;
+    rec.onresult = (e) => { campo.value = [...e.results].map((x) => x[0].transcript).join(''); };
+    rec.onerror = (e) => {
+      avviso.hidden = false;
+      avviso.textContent = /not-allowed|service-not-allowed/.test(e.error)
+        ? 'Qui il microfono non è permesso: tocca il campo e usa il microfono della tastiera.'
+        : 'Non ho sentito bene: riprova, o scrivi.';
+    };
+    rec.onend = () => { ascolto = null; microfono.textContent = '🎤'; if (campo.value.trim()) chiedi(campo.value); };
+    campo.value = ''; avviso.hidden = true;
+    ascolto = rec; microfono.textContent = '⏹';
+    rec.start();
+  });
+
+  const rapida = (etichetta, testo) => h('button', { type: 'button', class: 'secondario', onclick: () => { parla.sblocca(); chiedi(testo); } }, etichetta);
+  return carta(h('h2', {}, 'Parla con la squadra'),
+    h('div', { class: 'riga rapide' }, rapida('Novità da tutti', 'Tutti, novità?'), rapida('Cosa devo fare?', 'Tutti, cosa devo fare?'),
+      rapida('Cosa non avete controllato?', 'Tutti, cosa non avete controllato?')),
+    battute,
+    h('form', { class: 'riga domanda', onsubmit: invia }, campo, microfono, h('button', { type: 'submit' }, 'Chiedi')),
+    avviso,
+    h('p', { class: 'nota' }, 'Chiama qualcuno per nome («Tessa, come va?») o tutti. Rispondono dal rapporto del mattino, ognuno con la sua voce.'));
 }
 
 function dailyCheck(D) {
@@ -291,13 +402,15 @@ function dailyCheck(D) {
   };
 
   return sezione('daily', 'Daily Check',
+    conRapporto.length ? conversazione(rapporti) : null,
+    conRapporto.length ? h('div', { style: 'height:10px' }) : null,
     ascoltaTutti,
     azioni.length ? carta(h('h2', {}, 'Per te'), h('ul', { class: 'lista' }, azioni.map(({ s, a }) =>
       h('li', {}, h('div', { class: 'su' }, `${s.nome} · ${s.app}`), h('div', {}, a))))) : null,
     azioni.length ? h('div', { style: 'height:10px' }) : null,
     h('div', { class: 'squadra' }, rapporti.map(carta1)),
     h('p', { class: 'nota' }, conRapporto.length
-      ? 'I rapporti arrivano dal giro del mattino sul Mac. Per parlare con un agente, apri la sua chat nel gruppo Daily Check dell\'app Claude.'
+      ? 'I rapporti arrivano dal giro del mattino sul Mac. Per un controllo nuovo o un compito, scrivi all\'agente nella sua chat del gruppo Daily Check, nell\'app Claude.'
       : 'Il primo giro del mattino non è ancora passato.'));
 }
 
