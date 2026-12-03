@@ -10,6 +10,9 @@ const repo = join(dirname(fileURLToPath(import.meta.url)), '..');
 const dati = '/Users/ivo.bettini/.claude/scheduled-tasks/controllo-marketing-app/dati';
 const nomi = ['guadagni', 'download', 'pubblicita', 'classifica', 'posizioni', 'attivita',
   'da_fare', 'testate', 'articoli', 'lullabox_mail', 'stato-leggero'];
+// I rapporti della squadra Daily Check: uno per agente, scritto alla fine del suo turno.
+const agenti = '/Users/ivo.bettini/.claude/agenti';
+const squadra = ['nina', 'pago', 'tessa', 'rita', 'tammy'];
 
 if (!JSON.parse(readFileSync(join(repo, 'chiavi.json'), 'utf8')).length) {
   console.log('Nessun dispositivo abbinato: niente da pubblicare.');
@@ -21,6 +24,13 @@ const dataset = {};
 for (const n of nomi) {
   const f = join(dati, `${n}.json`);
   if (existsSync(f)) dataset[n] = JSON.parse(readFileSync(f, 'utf8'));
+}
+dataset.agenti = [];
+for (const n of squadra) {
+  const f = join(agenti, n, 'rapporto.json');
+  if (!existsSync(f)) continue;
+  // Un rapporto rotto non deve fermare la pubblicazione del resto.
+  try { dataset.agenti.push({ id: n, ...JSON.parse(readFileSync(f, 'utf8')) }); } catch (e) { console.log(`Rapporto di ${n} illeggibile: ${e.message}`); }
 }
 const chi = process.argv[2] || 'Mac';
 const ora = new Date().toISOString();

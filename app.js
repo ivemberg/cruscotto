@@ -209,7 +209,96 @@ function unisci(M, P, A) {
     attivita: d.attivita || [], da_fare: d.da_fare || [], testate: d.testate || [],
     articoli: d.articoli || [], lullabox_mail: d.lullabox_mail || [],
     ios: P?.ios || [], stato: d['stato-leggero'] || {}, fonti: A?.fonti || null, erroriApi: A?.errori || [],
+    agenti: d.agenti || [],
   };
+}
+
+// ---------- Daily Check: la squadra degli agenti ----------
+// Ogni agente scrive un rapporto alla fine del suo turno sul Mac; qui si leggono e si ascoltano.
+// Voce: la sintesi del sistema in italiano, con tono e velocità diversi per riconoscerli a orecchio.
+const SQUADRA = [
+  { id: 'nina', nome: 'Nina', app: 'Lullabox', voce: { pitch: 1.15, rate: 0.95 }, preferite: ['Alice', 'Federica', 'Emma'] },
+  { id: 'pago', nome: 'Pago', app: 'Hai pagato?', voce: { pitch: 0.9, rate: 1.05 }, preferite: ['Luca', 'Diego'] },
+  { id: 'tessa', nome: 'Tessa', app: 'Tesserarius', voce: { pitch: 1.05, rate: 1.0 }, preferite: ['Federica', 'Emma', 'Alice'] },
+  { id: 'rita', nome: 'Rita', app: 'Recevia', voce: { pitch: 0.95, rate: 0.92 }, preferite: ['Paola', 'Emma', 'Alice'] },
+  { id: 'tammy', nome: 'Tammy', app: 'Slottami', voce: { pitch: 1.25, rate: 1.08 }, preferite: ['Emma', 'Federica', 'Alice'] },
+];
+// Le voci «di carattere» di Apple: divertenti, ma non per un rapporto.
+const VOCI_GIOCO = /^(Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley)\b/;
+const STATO_AGENTE = { ok: ['tutto ok', 'ok'], attenzione: ['serve te', 'alta'], problema: ['problema', 'alta'] };
+
+const parla = (() => {
+  const ss = window.speechSynthesis;
+  const voci = () => (ss?.getVoices() || []).filter((v) => v.lang?.toLowerCase().startsWith('it') && !VOCI_GIOCO.test(v.name));
+  // La prima delle voci preferite dall'agente che il telefono ha; altrimenti una italiana qualsiasi.
+  // Tono e velocità li distinguono comunque anche con una voce sola.
+  const voceDi = (agente, it) => agente?.preferite?.map((p) => it.find((v) => v.name.startsWith(p))).find(Boolean) || it[0];
+  return {
+    disponibile: !!ss,
+    // Testi in coda: uno per agente, ognuno con la sua voce.
+    di(testi) {
+      ss.cancel();
+      const it = voci();
+      for (const { testo, agente } of testi) {
+        const u = new SpeechSynthesisUtterance(testo);
+        u.lang = 'it-IT';
+        const v = voceDi(agente, it);
+        if (v) u.voice = v;
+        Object.assign(u, agente?.voce || {});
+        ss.speak(u);
+      }
+    },
+    ferma() { ss?.cancel(); },
+  };
+})();
+
+function testoParlato(s, r) {
+  const parti = [`${s.nome}, ${s.app}.`, r.riepilogo || ''];
+  if (r.azioni?.length) parti.push(`Per te: ${r.azioni.join(' ')}`);
+  return parti.join(' ');
+}
+
+function dailyCheck(D) {
+  const rapporti = SQUADRA.map((s) => ({ s, r: D.agenti.find((x) => x.id === s.id) }));
+  const conRapporto = rapporti.filter((x) => x.r);
+  const oggi = giornoIso(new Date());
+  const quando = (r) => {
+    const t = Date.parse(r.quando || '');
+    if (!t) return '';
+    const g = giornoIso(new Date(t));
+    return g === oggi ? `oggi alle ${new Date(t).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}` : ora(r.quando);
+  };
+  const azioni = conRapporto.flatMap(({ s, r }) => (r.azioni || []).map((a) => ({ s, a })));
+  const tutti = conRapporto.map(({ s, r }) => ({ testo: testoParlato(s, r), agente: s }));
+  const ascoltaTutti = parla.disponibile && tutti.length ? h('div', { class: 'riga', style: 'margin-bottom:10px' },
+    h('button', { type: 'button', onclick: () => parla.di(tutti) }, '🔊 Ascolta tutti'),
+    h('button', { type: 'button', class: 'secondario', onclick: () => parla.ferma() }, 'Ferma')) : null;
+
+  const carta1 = ({ s, r }) => {
+    if (!r) return h('div', { class: 'carta agente', style: `--tinta:var(${COLORE_APP[s.app]})` },
+      h('div', { class: 'testa' }, h('b', {}, s.nome), h('span', { class: 'su' }, s.app)),
+      h('p', { class: 'vuoto' }, 'Ancora nessun rapporto: arriva dopo il suo primo turno.'));
+    const [etichetta, classe] = STATO_AGENTE[r.stato] || [r.stato || '—', ''];
+    return h('div', { class: 'carta agente', style: `--tinta:var(${COLORE_APP[s.app]})` },
+      h('div', { class: 'testa' }, h('b', {}, s.nome), h('span', { class: 'su' }, s.app),
+        h('span', { class: `etichetta ${classe}` }, etichetta),
+        parla.disponibile ? h('button', { type: 'button', class: 'secondario ascolta', 'aria-label': `Ascolta ${s.nome}`,
+          onclick: () => parla.di([{ testo: testoParlato(s, r), agente: s }]) }, '🔊') : null),
+      h('div', { class: 'su' }, quando(r)),
+      h('p', {}, r.riepilogo || ''),
+      r.aspetto?.length ? h('div', { class: 'su' }, 'Aspetto: ', r.aspetto.join(' · ')) : null,
+      r.non_controllato?.length ? h('details', {}, h('summary', {}, 'Non controllato'), h('ul', { class: 'nota' }, r.non_controllato.map((x) => h('li', {}, x)))) : null);
+  };
+
+  return sezione('daily', 'Daily Check',
+    ascoltaTutti,
+    azioni.length ? carta(h('h2', {}, 'Per te'), h('ul', { class: 'lista' }, azioni.map(({ s, a }) =>
+      h('li', {}, h('div', { class: 'su' }, `${s.nome} · ${s.app}`), h('div', {}, a))))) : null,
+    azioni.length ? h('div', { style: 'height:10px' }) : null,
+    h('div', { class: 'squadra' }, rapporti.map(carta1)),
+    h('p', { class: 'nota' }, conRapporto.length
+      ? 'I rapporti arrivano dal giro del mattino sul Mac. Per parlare con un agente, apri la sua chat nel gruppo Daily Check dell\'app Claude.'
+      : 'Il primo giro del mattino non è ancora passato.'));
 }
 
 function riepilogo(D) {
@@ -433,7 +522,7 @@ async function mostra(disp) {
   if (A) parti.push(`API: ${ora(A.aggiornato)}`);
   fresco.textContent = parti.join(' · ');
   const D = unisci(M, P, A);
-  main.replaceChildren(...[riepilogo(D), guadagni(D), download(D), app(D), pubblicita(D), ricerche(D), daFare(D), attivita(D), stampa(D), await impostazioni(disp, D)].filter(Boolean));
+  main.replaceChildren(...[riepilogo(D), dailyCheck(D), guadagni(D), download(D), app(D), pubblicita(D), ricerche(D), daFare(D), attivita(D), stampa(D), await impostazioni(disp, D)].filter(Boolean));
   document.getElementById('menu').hidden = false;
   const comparsa = new IntersectionObserver((voci) => { for (const v of voci) if (v.isIntersecting) { v.target.classList.add('visibile'); comparsa.unobserve(v.target); } }, { rootMargin: '0px 0px -5% 0px' });
   for (const sez of main.querySelectorAll('section')) comparsa.observe(sez);

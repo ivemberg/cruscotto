@@ -92,6 +92,12 @@ a { color: var(--accent); }
 .avviso { border-color: color-mix(in srgb, var(--warn) 40%, var(--line)); }
 input[type=password], input[type=text] { font: inherit; width: 100%; padding: 9px 11px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
 details summary { cursor: pointer; color: var(--accent); font-size: 13.5px; margin-top: 8px; }
+.squadra { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
+.agente { border-top: 4px solid var(--tinta, var(--accent)); }
+.agente .testa { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.agente .testa b { font-size: 16px; }
+.agente .testa .ascolta { margin-left: auto; padding: 4px 10px; }
+.agente p { margin: 8px 0; }
 [hidden] { display: none !important; }
 </style>
 </head>
@@ -103,7 +109,7 @@ details summary { cursor: pointer; color: var(--accent); font-size: 13.5px; marg
   </div>
   <div class="fresco" id="fresco">Carico…</div>
   <nav id="menu" hidden>
-    <a href="#guadagni">Guadagni</a><a href="#download">Download</a><a href="#app">App</a>
+    <a href="#daily">Daily Check</a><a href="#guadagni">Guadagni</a><a href="#download">Download</a><a href="#app">App</a>
     <a href="#pubblicita">Pubblicità</a><a href="#ricerche">Ricerche Play</a><a href="#dafare">Da fare</a>
     <a href="#attivita">Attività</a><a href="#stampa">Stampa</a><a href="#impostazioni">Impostazioni</a>
   </nav>
