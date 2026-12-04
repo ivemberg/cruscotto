@@ -1,0 +1,10 @@
+{
+ "kid": "670a8327d28c",
+ "nome": "Mac di Ivo (posta di Jarvis)",
+ "jwk": {
+  "kty": "RSA",
+  "n": "u06U0o3f7fd58UOiBu9gJTtNBwrMRm40_uPPfoylpVrZkJHj8_JtOhmxcEMP9kyuyVQSCS1pVLzRoR0JLTEo3X-NRUq1Nq5xwa_AdcgWZkeutaFSiJhlb0pRpodZlldhZ-WT2uFVYvUaj6y9IEFB5y--aKEF4XcwYa2EDzfKX8SJY4J_oU2BUSzp21jlcyPozfw-YQLiMCRyIoceVZf2JW9gINt5ZB6fzinRXQIgFI9cOoimmSjNAdcy6fGjl9lDyHBWGtzC0J7Kw9BMoxaqTBTFMZmy0vakPTk-_oXm72oEcxSbfKbQlyX01rS9_ochI70Xl0cIdBiQubaFP86K3CxK3pW6vYpgCUPm3Ex8rI2SspBbPfYYcq0G33Z8xhSxQupjvhdyUCk9M1ldoSLDperi7G2snbtOK1QGMdPf-TZKCC8HC3DupSoPZatcg1nLzHs0H7xhJcCVtfpMArtOoDfZ9sDcbpZ8zSs6K8Crus_2nt0IBxmrDu2-m5QA72Sn",
+  "e": "AQAB",
+  "alg": "RSA-OAEP-256"
+ }
+}
