@@ -31,5 +31,16 @@
    "e": "AQAB",
    "alg": "RSA-OAEP-256"
   }
+ },
+ {
+  "kid": "bcd11045e403",
+  "nome": "App Jarvis su iPhone di Ivo",
+  "aggiunta": "2026-12-04",
+  "jwk": {
+   "kty": "RSA",
+   "n": "pO1OvmxCK2CwK41-UqI99uLFheCKWKGjKw8Cxp7JRxZqxUVmLzhwZ5VBLpqjiL7y-gLioWyp4EV_xu3IxR_ynH4JQUzWpzav1o7sCPqE2h39v85yVhxdS-4KbnDsAiGLxkjGkXj3OZ97vRehodgoNZNTgVeN4oQ_YBrbGB52v_eEjZEAhT9vRJbLHjV_fMmnwIndx790EtI6nwzfDRmVO0IrPrXscJxIT6DxR8Kz6NSeooFdIv7Rr1oxPOPHlEPD365t-o-TiVUrhc8RJ8b6xST6mFd0clE4GY_QIUhXipGA9tvqGaDmIVnizwDRmnhcI_G6wAfy8fMbSD4OIJNCZt0CsBud9xfd2XACvG8_Xoll6NjxW7mtOh6yiliVrX_kXmC78kzeqN9XrVE8o1xpxm7rOwoSQ6Zea6zoh_Ht2YCv0RRARhF2ceMdegn8ms4-C13i2VXAIH1PC0eD_-cqXPPNl8oUw_BaVPMIWo2n7opHIcZlyzrfTZ7Ub78gIdX1",
+   "e": "AQAB",
+   "alg": "RSA-OAEP-256"
+  }
  }
 ]
