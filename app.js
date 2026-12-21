@@ -6,7 +6,7 @@ const REPO = 'ivemberg/cruscotto';
 const WORKFLOW = 'pubblico.yml';
 const RSA = { name: 'RSA-OAEP', hash: 'SHA-256' };
 const APP = ['Hai pagato?', 'Recevia', 'Slottami', 'Tesserarius', 'Lullabox'];
-const COLORE_APP = { 'Hai pagato?': '--c1', Recevia: '--c2', Slottami: '--c3', Tesserarius: '--c4', Lullabox: '--c5' };
+const COLORE_APP = { 'Hai pagato?': '--c1', Recevia: '--c2', Slottami: '--c3', Tesserarius: '--c4', Lullabox: '--c5', Kebapp: '--c7', Codametro: '--c8' };
 const COLORE_FONTE = { AdMob: '--c1', 'App Store': '--c6', 'Google Play': '--c2' };
 const COLORE_PIATTAFORMA = { iPhone: '--c6', Android: '--c2' };
 
@@ -223,6 +223,9 @@ const SQUADRA = [
   { id: 'tessa', nome: 'Tessa', app: 'Tesserarius', genere: 'f', voce: { pitch: 1.0, rate: 1.0 }, preferite: ['Federica', 'Paola'], carattere: ['Shelley', 'Sandy'] },
   { id: 'rita', nome: 'Rita', app: 'Recevia', genere: 'f', voce: { pitch: 0.92, rate: 0.93 }, preferite: ['Paola', 'Federica'], carattere: ['Flo', 'Grandma'] },
   { id: 'tammy', nome: 'Tammy', app: 'Slottami', genere: 'f', voce: { pitch: 1.2, rate: 1.08 }, preferite: ['Emma', 'Alice'], carattere: ['Sandy', 'Shelley'], alias: ['tami', 'tamy', 'tammi'] },
+  // Rocco e Codie seguono app non ancora uscite; passano nel giro del mattino nei giorni dispari.
+  { id: 'rocco', nome: 'Rocco', app: 'Kebapp', genere: 'm', voce: { pitch: 0.85, rate: 1.0 }, preferite: ['Diego'], carattere: ['Rocko', 'Grandpa'], alias: ['rocko', 'roco', 'kebab', 'kebap', 'kebab app'] },
+  { id: 'codie', nome: 'Codie', app: 'Codametro', genere: 'm', voce: { pitch: 1.05, rate: 1.12 }, preferite: ['Reed'], carattere: ['Eddy', 'Grandpa'], alias: ['codi', 'cody', 'kodi', 'kody', 'coda metro'] },
 ];
 // Le voci «di carattere» di Apple: solo quando le voci normali sono finite.
 const VOCI_GIOCO = /^(Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley)\b/;

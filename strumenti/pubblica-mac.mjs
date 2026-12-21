@@ -12,7 +12,7 @@ const nomi = ['guadagni', 'download', 'pubblicita', 'classifica', 'posizioni', '
   'da_fare', 'testate', 'articoli', 'lullabox_mail', 'stato-leggero'];
 // I rapporti della squadra Daily Check: uno per agente, scritto alla fine del suo turno.
 const agenti = '/Users/ivo.bettini/.claude/agenti';
-const squadra = ['nina', 'pago', 'tessa', 'rita', 'tammy'];
+const squadra = ['nina', 'pago', 'tessa', 'rita', 'tammy', 'rocco', 'codie'];
 
 if (!JSON.parse(readFileSync(join(repo, 'chiavi.json'), 'utf8')).length) {
   console.log('Nessun dispositivo abbinato: niente da pubblicare.');
